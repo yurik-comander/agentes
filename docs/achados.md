@@ -1,0 +1,19 @@
+# Achados e decisões — agentes
+
+> O Claude registra aqui o que encontrou durante as etapas de código. O painel guarda as decisões de plano; este arquivo guarda as de implementação.
+
+## Achados em aberto
+| # | Etapa | Problema | Causa | Correção planejada | Status |
+|---|---|---|---|---|---|
+| — | | | | | |
+
+## Decisões tomadas
+| # | Data | Decisão | Motivo | Alternativa descartada |
+|---|---|---|---|---|
+| D1 | 12/12/2026 | RLS ligado em `agent_runs`; agentes e dashboard usam a chave publishable/anon, com permissão só de inserir e ler | Permissão mínima; tudo roda local | Chave secret (ignora o RLS, poder demais) |
+| D2 | 12/12/2026 | `python-dotenv` carrega o `.env` em `core/` e no dashboard | Evita exportar variáveis à mão a cada terminal | `export` manual |
+| D3 | 12/12/2026 | Preços em `core/config.py` ficam zerados até conferir a documentação | Regra do processo (seção 9) | Fixar preços de memória |
+| D4 | 12/12/2026 | `core/smoke.py` grava uma execução de teste sem chamar a Anthropic | Validar a telemetria com custo zero | Agente de exemplo chamando o modelo |
+
+## Limitações conhecidas (com teste que documenta)
+- A chave publishable/anon também lê `agent_runs`: quem tiver a chave lê a telemetria. Aceito porque roda local e não há dado sensível na tabela.

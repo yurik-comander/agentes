@@ -4,7 +4,10 @@ import traceback
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
+from dotenv import load_dotenv
 from supabase import create_client  # pip install supabase
+
+load_dotenv()  # lê o .env da raiz, se existir; variáveis já exportadas têm prioridade
 
 _client = None
 
