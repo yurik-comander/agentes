@@ -1,6 +1,7 @@
 anthropic
 supabase
 python-dotenv
+pyyaml
 streamlit
 pandas
 pytest
