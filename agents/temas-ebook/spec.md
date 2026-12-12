@@ -25,6 +25,7 @@
 - **Ferramentas necessárias:** nenhuma.
 - **Tecnologia:** Anthropic Python SDK simples (`agent-simples.py`).
 - **Modelo:** sonnet (Sonnet 5.5, esforço baixo). Motivo: tarefa criativa em que a qualidade do tema pesa. Na E2, testar também haiku; se passar no critério de qualidade, fica o haiku.
+  - **Decisão da E2 (12/12/2026):** Haiku 5.5 passou no critério (5/5 casos com nota ≥ 4, US$ 0,0005 e 7,5 s no pior caso) e é o modelo da v1.0. Detalhes no CHANGELOG.
 - **Custo-alvo por execução:** até US$ 0,03 (estimativa: ~US$ 0,03 no Sonnet, ~US$ 0,002 no Haiku; preços de nov/2026, conferir na E2).
 - **Latência-alvo:** até 30 s.
 - **Critério de sucesso (mensurável):**

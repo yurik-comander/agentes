@@ -3,6 +3,8 @@ import importlib
 import json
 from types import SimpleNamespace
 
+import anthropic
+import httpx2
 import pytest
 
 from core import telemetry
@@ -46,7 +48,8 @@ class FakeAnthropic:
         resp = SimpleNamespace(
             stop_reason=stop_reason,
             usage=SimpleNamespace(input_tokens=tokens[0], output_tokens=tokens[1]),
-            content=[SimpleNamespace(type="thinking", thinking=""), SimpleNamespace(type="text", text=texto)],
+            content=[SimpleNamespace(type="thinking", thinking="")]
+            + ([SimpleNamespace(type="text", text=texto)] if texto is not None else []),
         )
         self.messages = SimpleNamespace(create=lambda **kw: self.chamadas.append(kw) or resp)
 
@@ -152,6 +155,31 @@ def test_parada_anormal_vira_erro(stop, monkeypatch, db):
     with pytest.raises(RuntimeError, match=stop):
         agent.run(ENTRADA)
     assert db.inserted[0][1]["status"] == "error"
+
+
+@pytest.mark.parametrize("texto, msg", [("não é json", "JSON inválido"), (None, "sem bloco de texto")])
+def test_resposta_sem_json_vira_erro_claro(texto, msg, monkeypatch, db):
+    usar_cliente(monkeypatch, texto=texto)
+    with pytest.raises(ValueError, match=msg):
+        agent.run(ENTRADA)
+    assert db.inserted[0][1]["status"] == "error"
+
+
+def test_erro_da_api_grava_error_e_repassa(monkeypatch, db):
+    def falha(**_):
+        raise anthropic.APITimeoutError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
+
+    monkeypatch.setattr(agent, "_client", SimpleNamespace(messages=SimpleNamespace(create=falha)))
+    with pytest.raises(anthropic.APITimeoutError):
+        agent.run(ENTRADA)
+    linha = db.inserted[0][1]
+    assert linha["status"] == "error" and "APITimeoutError" in linha["error"]
+
+
+def test_assunto_vazio_nao_vai_na_mensagem_do_modelo(monkeypatch, db):
+    c = usar_cliente(monkeypatch, texto=json.dumps(saida()))
+    agent.run({"publico_alvo": "x", "profundidade": "avancado", "assunto": ""})
+    assert json.loads(c.chamadas[0]["messages"][0]["content"]) == {"publico_alvo": "x", "profundidade": "avancado"}
 
 
 # --- casos e CLI ---

@@ -59,11 +59,14 @@ ULTIMO_USO = {}  # uso da última chamada, para o resumo dos casos
 def _anthropic():
     global _client
     if _client is None:
-        _client = anthropic.Anthropic()  # lê ANTHROPIC_API_KEY do ambiente (.env via core.telemetry)
+        # lê ANTHROPIC_API_KEY do ambiente (.env via core.telemetry); timeout no alvo de latência da spec
+        _client = anthropic.Anthropic(timeout=LATENCIA_ALVO_S, max_retries=1)
     return _client
 
 
 def validar_entrada(entrada: dict) -> dict:
+    if not isinstance(entrada, dict):
+        raise ValueError("entrada: esperado um objeto JSON")
     publico = str(entrada.get("publico_alvo") or "").strip()
     profundidade = str(entrada.get("profundidade") or "").strip()
     assunto = str(entrada.get("assunto") or "").strip()
@@ -84,6 +87,8 @@ def validar_saida(saida: dict) -> dict:
         raise ValueError(f"saída: esperados exatamente 5 temas, vieram {n}")
     titulos = set()
     for i, tema in enumerate(temas, 1):
+        if not isinstance(tema, dict):
+            raise ValueError(f"saída: tema {i} não é um objeto")
         for campo in CAMPOS:
             if not isinstance(tema.get(campo), str) or not tema[campo].strip():
                 raise ValueError(f"saída: tema {i} sem '{campo}'")
@@ -111,8 +116,14 @@ def run(entrada: dict, model_key: str = MODEL_KEY) -> dict:
 
         if resp.stop_reason != "end_turn":
             raise RuntimeError(f"modelo parou com stop_reason={resp.stop_reason}")
-        texto = next(b.text for b in resp.content if b.type == "text")
-        return validar_saida(json.loads(texto))
+        texto = next((b.text for b in resp.content if b.type == "text"), None)
+        if texto is None:
+            raise ValueError("saída: resposta sem bloco de texto")
+        try:
+            saida = json.loads(texto)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"saída: JSON inválido ({e.msg})") from e
+        return validar_saida(saida)
 
 
 def carregar_casos() -> list[dict]:
