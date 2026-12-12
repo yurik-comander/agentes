@@ -117,7 +117,7 @@ def test_run_ok_chama_modelo_certo_e_grava_telemetria(monkeypatch, db):
     assert agent.run(ENTRADA) == saida()
 
     kw = c.chamadas[0]
-    assert kw["model"] == "claude-sonnet-5-5"
+    assert kw["model"] == "claude-haiku-5-5"
     assert kw["system"] == agent.PROMPT
     assert kw["output_config"]["effort"] == "low"
     assert kw["output_config"]["format"]["schema"] == agent.SCHEMA
@@ -125,16 +125,17 @@ def test_run_ok_chama_modelo_certo_e_grava_telemetria(monkeypatch, db):
 
     tabela, linha = db.inserted[0]
     assert tabela == "agent_runs"
-    assert (linha["agent"], linha["version"], linha["model"], linha["status"]) == ("temas-ebook", "1.0", "sonnet", "ok")
-    # 1000 in x US$2/M + 2000 out x US$10/M = US$0,022
-    assert linha["cost_usd"] == pytest.approx(0.022)
+    assert (linha["agent"], linha["version"], linha["model"], linha["status"]) == ("temas-ebook", "1.0", "haiku", "ok")
+    # 1000 in x US$0,10/M + 2000 out x US$0,50/M = US$0,0011
+    assert linha["cost_usd"] == pytest.approx(0.0011)
 
 
-def test_run_haiku_usa_id_e_preco_do_haiku(monkeypatch, db):
+def test_run_sonnet_usa_id_e_preco_do_sonnet(monkeypatch, db):
     c = usar_cliente(monkeypatch, texto=json.dumps(saida()))
-    agent.run(ENTRADA, model_key="haiku")
-    assert c.chamadas[0]["model"] == "claude-haiku-5-5"
-    assert db.inserted[0][1]["cost_usd"] == pytest.approx(0.0011)
+    agent.run(ENTRADA, model_key="sonnet")
+    assert c.chamadas[0]["model"] == "claude-sonnet-5-5"
+    # 1000 in x US$2/M + 2000 out x US$10/M = US$0,022
+    assert db.inserted[0][1]["cost_usd"] == pytest.approx(0.022)
 
 
 def test_saida_invalida_do_modelo_vira_erro_na_telemetria(monkeypatch, db):
@@ -178,5 +179,5 @@ def test_cli_casos_grava_arquivo_de_saidas(monkeypatch, db, tmp_path, capsys):
     agent.main(["--casos"])
     out = capsys.readouterr().out
     assert "Aprovados no automático: 5/5" in out
-    assert "Custo médio: US$ 0.0220" in out
-    assert len(list((tmp_path / "tests").glob("saidas-sonnet-*.md"))) == 1
+    assert "Custo médio: US$ 0.0011" in out
+    assert len(list((tmp_path / "tests").glob("saidas-haiku-*.md"))) == 1

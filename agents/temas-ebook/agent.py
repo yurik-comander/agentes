@@ -21,7 +21,7 @@ from core.telemetry import track_run
 
 AGENT = "temas-ebook"
 VERSION = "1.0"
-MODEL_KEY = "sonnet"
+MODEL_KEY = "haiku"  # passou no critério da spec na E2 (ver CHANGELOG)
 EFFORT = "low"
 MAX_TOKENS = 4000
 CUSTO_ALVO_USD = 0.03
