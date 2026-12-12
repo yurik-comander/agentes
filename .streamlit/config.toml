@@ -1,0 +1,6 @@
+[server]
+# Só no seu computador: evita o pedido do Firewall do Windows
+address = "localhost"
+
+[browser]
+gatherUsageStats = false
