@@ -1,0 +1,30 @@
+# Casos de teste da spec v1.0. "esperado" é para a nota humana (1-5);
+# o automático confere JSON válido, 5 temas, campos não vazios e títulos sem repetição.
+- id: 1
+  entrada:
+    publico_alvo: mães que trabalham fora
+    profundidade: iniciante
+    assunto: finanças pessoais
+  esperado: 5 temas práticos e simples, linguagem leiga
+- id: 2
+  entrada:
+    publico_alvo: desenvolvedores Python júnior
+    profundidade: intermediario
+    assunto: testes automatizados
+  esperado: 5 temas técnicos de nível médio, sem o básico de Python
+- id: 3
+  entrada:
+    publico_alvo: pequenos donos de restaurante
+    profundidade: avancado
+  esperado: 5 temas de gestão avançada, assuntos variados
+- id: 4
+  entrada:
+    publico_alvo: aposentados que querem aprender a usar o celular
+    profundidade: iniciante
+  esperado: 5 temas bem básicos, sem jargão
+- id: 5
+  entrada:
+    publico_alvo: nutricionistas recém-formadas
+    profundidade: intermediario
+    assunto: marketing digital
+  esperado: 5 temas de captação de clientes para a área
