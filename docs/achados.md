@@ -13,6 +13,7 @@
 | D1 | 12/12/2026 | RLS ligado em `agent_runs`; agentes e dashboard usam a chave publishable/anon, com permissão só de inserir e ler | Permissão mínima; tudo roda local | Chave secret (ignora o RLS, poder demais) |
 | D2 | 12/12/2026 | `python-dotenv` carrega o `.env` em `core/` e no dashboard | Evita exportar variáveis à mão a cada terminal | `export` manual |
 | D3 | 12/12/2026 | Preços em `core/config.py` ficam zerados até conferir a documentação | Regra do processo (seção 9) | Fixar preços de memória |
+| D5 | 12/12/2026 | Streamlit escuta só em `localhost` (`.streamlit/config.toml`) | Firewall do Windows pediu acesso à rede pública; o dashboard é só local | Liberar no firewall |
 | D4 | 12/12/2026 | `core/smoke.py` grava uma execução de teste sem chamar a Anthropic | Validar a telemetria com custo zero | Agente de exemplo chamando o modelo |
 
 ## Limitações conhecidas (com teste que documenta)
