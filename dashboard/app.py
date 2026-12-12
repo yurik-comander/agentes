@@ -33,7 +33,7 @@ st.subheader("Custo por dia (US$)")
 st.line_chart(runs.set_index("created_at")["cost_usd"].astype(float).resample("D").sum())
 
 st.subheader("Resumo por agente e versão")
-st.dataframe(pd.DataFrame(db.table("agent_summary").select("*").execute().data), use_container_width=True)
+st.dataframe(pd.DataFrame(db.table("agent_summary").select("*").execute().data), width="stretch")
 
 st.subheader("Últimos erros")
-st.dataframe(runs[runs["status"] == "error"][["created_at", "agent", "version", "error"]].head(20), use_container_width=True)
+st.dataframe(runs[runs["status"] == "error"][["created_at", "agent", "version", "error"]].head(20), width="stretch")
