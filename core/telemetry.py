@@ -30,8 +30,9 @@ def track_run(agent: str, version: str, model: str):
         tokens_in = 0
         tokens_out = 0
         cost_usd = 0.0
-        quality_score = None   # preenchido depois, na revisão
+        quality_score = None   # nota 1-5: na hora (CLI) ou depois, na revisão
         notes = None
+        duration_ms = None     # opcional: o agente define para não contar espera humana
 
     run = Run()
     started = time.time()
@@ -49,7 +50,8 @@ def track_run(agent: str, version: str, model: str):
                 "model": model,
                 "status": status,
                 "error": error,
-                "duration_ms": int((time.time() - started) * 1000),
+                "duration_ms": run.duration_ms if run.duration_ms is not None
+                else int((time.time() - started) * 1000),
                 "tokens_in": run.tokens_in,
                 "tokens_out": run.tokens_out,
                 "cost_usd": run.cost_usd,

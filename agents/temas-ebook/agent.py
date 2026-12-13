@@ -6,10 +6,13 @@ Uso (na raiz do repo):
     python -m agents.temas-ebook.agent --caso 3
     python -m agents.temas-ebook.agent --casos             # os 5 casos + resumo
     python -m agents.temas-ebook.agent --casos --modelo haiku
+    python -m agents.temas-ebook.agent --publico "mães que trabalham fora" --profundidade iniciante --assunto "finanças"
+        (entrada real: mostra os temas, pede a nota 1-5 e grava tudo numa linha do Supabase)
 """
 import argparse
 import json
 import pathlib
+import sys
 import time
 from datetime import datetime
 
@@ -20,7 +23,7 @@ from core.config import MODELS, cost_usd
 from core.telemetry import track_run
 
 AGENT = "temas-ebook"
-VERSION = "1.0"
+VERSION = "1.0.1"
 MODEL_KEY = "haiku"  # passou no critério da spec na E2 (ver CHANGELOG)
 EFFORT = "low"
 MAX_TOKENS = 4000
@@ -99,9 +102,17 @@ def validar_saida(saida: dict) -> dict:
     return saida
 
 
-def run(entrada: dict, model_key: str = MODEL_KEY) -> dict:
+def notas_da_execucao(entrada: dict, origem: str) -> str:
+    """JSON curto para agent_runs.notes: identifica a linha no Supabase."""
+    return json.dumps({"origem": origem, "entrada": entrada}, ensure_ascii=False)
+
+
+def run(entrada: dict, model_key: str = MODEL_KEY, origem: str = "cli", avaliar=None) -> dict:
+    """avaliar(saida) -> nota 1-5 ou None: chamado antes de gravar, para a nota ir na mesma linha."""
     entrada = validar_entrada(entrada)
     with track_run(AGENT, VERSION, model_key) as r:
+        inicio = time.time()
+        r.notes = notas_da_execucao(entrada, origem)
         resp = _anthropic().messages.create(
             model=MODELS[model_key]["id"],
             max_tokens=MAX_TOKENS,
@@ -123,7 +134,11 @@ def run(entrada: dict, model_key: str = MODEL_KEY) -> dict:
             saida = json.loads(texto)
         except json.JSONDecodeError as e:
             raise ValueError(f"saída: JSON inválido ({e.msg})") from e
-        return validar_saida(saida)
+        validar_saida(saida)
+        if avaliar is not None:
+            r.duration_ms = int((time.time() - inicio) * 1000)  # sem o tempo de dar a nota
+            r.quality_score = avaliar(saida)
+        return saida
 
 
 def carregar_casos() -> list[dict]:
@@ -138,7 +153,7 @@ def rodar_casos(casos: list[dict], model_key: str) -> list[dict]:
         inicio = time.time()
         res = {"id": caso["id"], "entrada": caso["entrada"], "esperado": caso.get("esperado", "")}
         try:
-            res["saida"] = run(caso["entrada"], model_key)
+            res["saida"] = run(caso["entrada"], model_key, origem=f"caso {caso['id']}")
             res["ok"] = True
         except Exception as e:  # noqa: BLE001 - o resumo mostra o erro do caso
             res["ok"], res["erro"] = False, f"{type(e).__name__}: {e}"
@@ -154,10 +169,54 @@ def _formatar(res: dict) -> str:
               f"{res.get('tokens_out', '?')} out · US$ {res.get('cost_usd', 0):.4f}", ""]
     if not res["ok"]:
         return "\n".join(linhas + [f"ERRO: {res['erro']}", ""])
-    for i, t in enumerate(res["saida"]["temas"], 1):
+    return "\n".join(linhas + [_temas(res["saida"]), "", "Nota (1-5): ___", ""])
+
+
+def _temas(saida: dict) -> str:
+    linhas = []
+    for i, t in enumerate(saida["temas"], 1):
         linhas += [f"{i}. {t['titulo']} - {t['subtitulo']}",
                    f"   Dor: {t['dor']}", f"   Por que vende: {t['por_que_vende']}"]
-    return "\n".join(linhas + ["", "Nota (1-5): ___", ""])
+    return "\n".join(linhas)
+
+
+def pedir_nota(ler=None):
+    """Nota inteira de 1 a 5; Enter (ou Ctrl+C) pula e a linha grava sem nota."""
+    ler = ler or input
+    while True:
+        try:
+            resposta = ler("Nota (1-5, Enter pula): ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
+            return None
+        if not resposta:
+            return None
+        if resposta in {"1", "2", "3", "4", "5"}:
+            return int(resposta)
+        print("Use um número inteiro de 1 a 5, ou Enter para pular.")
+
+
+def _mostrar_e_avaliar(saida: dict):
+    print(_temas(saida))
+    print()
+    try:
+        return pedir_nota()
+    except Exception as e:  # noqa: BLE001 - falha ao pedir a nota não invalida uma saída boa
+        print(f"Nota não registrada ({type(e).__name__}: {e})")
+        return None
+
+
+def rodar_entrada(entrada: dict, model_key: str) -> int:
+    """Entrada real pela CLI: mostra os temas, pede a nota e grava tudo numa linha."""
+    ULTIMO_USO.clear()
+    try:
+        run(entrada, model_key, origem="cli", avaliar=_mostrar_e_avaliar)
+    except Exception as e:  # noqa: BLE001 - erro já está na telemetria; aqui só mostra
+        print(f"ERRO: {type(e).__name__}: {e}")
+        return 1
+    print(f"Execução concluída · tokens {ULTIMO_USO.get('tokens_in')} in / {ULTIMO_USO.get('tokens_out')} out "
+          f"· US$ {ULTIMO_USO.get('cost_usd', 0):.4f}")
+    return 0
 
 
 def main(argv=None):
@@ -166,7 +225,23 @@ def main(argv=None):
     grupo = p.add_mutually_exclusive_group()
     grupo.add_argument("--caso", type=int, default=1, help="roda um caso do cases.yaml")
     grupo.add_argument("--casos", action="store_true", help="roda todos os casos e mostra o resumo")
+    grupo.add_argument("--publico", help="entrada real: público-alvo")
+    p.add_argument("--profundidade", choices=PROFUNDIDADES, help="entrada real (obrigatória com --publico)")
+    p.add_argument("--assunto", help="entrada real (opcional)")
     args = p.parse_args(argv)
+
+    if args.publico is None:
+        if args.profundidade or args.assunto:
+            p.error("--profundidade e --assunto só valem junto com --publico")
+    else:
+        if not args.publico.strip():
+            p.error("--publico não pode ser vazio")
+        if not args.profundidade:
+            p.error("--profundidade é obrigatória com --publico")
+        entrada = {"publico_alvo": args.publico, "profundidade": args.profundidade}
+        if args.assunto:
+            entrada["assunto"] = args.assunto
+        return rodar_entrada(entrada, args.modelo)
 
     casos = carregar_casos()
     if not args.casos:
@@ -193,4 +268,4 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

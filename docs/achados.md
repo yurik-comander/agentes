@@ -19,6 +19,7 @@
 | D7 | 12/12/2026 | Testes dos agentes ficam em `agents/<nome>/tests/` e o `pytest.ini` procura em `tests` e `agents` | Convenção de pastas do processo | Testes dos agentes em `tests/` da raiz |
 | D8 | 12/12/2026 | Comandos no PC sempre com o venv ativo | O `pip` do Python global (Microsoft Store) quebrou ao instalar `anthropic` por caminho longo no Windows | Habilitar caminhos longos no Windows |
 | D9 | 12/12/2026 | temas-ebook v1.0 roda no Haiku 5.5 | Passou no critério (5/5 casos com nota ≥ 4, média 4,3) a US$ 0,0005 por execução, ~20x menos que o Sonnet (média 4,6) | Sonnet 5.5, fica como primeira alavanca se a qualidade cair na E3 |
+| D10 | 13/12/2026 | temas-ebook v1.0.1 pede a nota antes de gravar a linha (nota e entrada no mesmo insert) | Evita dar UPDATE à chave anon: o RLS segue só insert + select | Policy de UPDATE para anon ou script `core/nota.py <id> <nota>` |
 
 ## Limitações conhecidas (com teste que documenta)
 - A chave publishable/anon também lê `agent_runs`: quem tiver a chave lê a telemetria. Aceito porque roda local e não há dado sensível na tabela.
