@@ -40,3 +40,9 @@ def test_smoke_grava_execucao_de_teste(db):
     smoke.main()
     linha = db.inserted[0][1]
     assert linha["agent"] == "smoke-test" and linha["cost_usd"] == 0.0
+
+
+def test_duration_ms_definido_pelo_agente_prevalece(db):
+    with telemetry.track_run("t", "1.0", "haiku") as run:
+        run.duration_ms = 1234
+    assert db.inserted[0][1]["duration_ms"] == 1234

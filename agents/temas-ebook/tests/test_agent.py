@@ -128,7 +128,7 @@ def test_run_ok_chama_modelo_certo_e_grava_telemetria(monkeypatch, db):
 
     tabela, linha = db.inserted[0]
     assert tabela == "agent_runs"
-    assert (linha["agent"], linha["version"], linha["model"], linha["status"]) == ("temas-ebook", "1.0", "haiku", "ok")
+    assert (linha["agent"], linha["version"], linha["model"], linha["status"]) == ("temas-ebook", "1.0.1", "haiku", "ok")
     # 1000 in x US$0,10/M + 2000 out x US$0,50/M = US$0,0011
     assert linha["cost_usd"] == pytest.approx(0.0011)
 
@@ -209,3 +209,96 @@ def test_cli_casos_grava_arquivo_de_saidas(monkeypatch, db, tmp_path, capsys):
     assert "Aprovados no automático: 5/5" in out
     assert "Custo médio: US$ 0.0011" in out
     assert len(list((tmp_path / "tests").glob("saidas-haiku-*.md"))) == 1
+
+
+# --- v1.0.1: entrada real, notes e nota na mesma linha ---
+
+def test_run_grava_entrada_em_notes(monkeypatch, db):
+    usar_cliente(monkeypatch, texto=json.dumps(saida()))
+    agent.run(ENTRADA)
+    linha = db.inserted[0][1]
+    assert json.loads(linha["notes"]) == {"origem": "cli", "entrada": ENTRADA}
+    assert linha["quality_score"] is None
+
+
+def test_erro_tambem_grava_entrada_em_notes(monkeypatch, db):
+    usar_cliente(monkeypatch, texto="não é json")
+    with pytest.raises(ValueError):
+        agent.run(ENTRADA)
+    linha = db.inserted[0][1]
+    assert linha["status"] == "error" and json.loads(linha["notes"])["entrada"] == ENTRADA
+
+
+def test_rodar_casos_marca_origem_do_caso(monkeypatch, db):
+    usar_cliente(monkeypatch, texto=json.dumps(saida()))
+    agent.rodar_casos(agent.carregar_casos()[2:3], "haiku")
+    assert json.loads(db.inserted[0][1]["notes"])["origem"] == "caso 3"
+
+
+def test_nota_vai_na_mesma_linha_e_duracao_nao_conta_a_espera(monkeypatch, db):
+    usar_cliente(monkeypatch, texto=json.dumps(saida()))
+    marcas = [100.0, 100.5, 102.0]  # track_run começa, run começa, fim do modelo; depois disso, espera longa
+    monkeypatch.setattr(agent.time, "time", lambda: marcas.pop(0) if marcas else 900.0)
+    agent.run(ENTRADA, avaliar=lambda s: 4)
+    assert len(db.inserted) == 1
+    linha = db.inserted[0][1]
+    assert linha["quality_score"] == 4 and linha["duration_ms"] == 1500
+
+
+@pytest.mark.parametrize("respostas, nota", [
+    (["4"], 4), ([""], None), (["0", "6", "4,5", "x", "5"], 5), ([EOFError], None), ([KeyboardInterrupt], None),
+])
+def test_pedir_nota(respostas, nota, capsys):
+    fila = iter(respostas)
+
+    def ler(_):
+        r = next(fila)
+        if isinstance(r, type) and issubclass(r, BaseException):
+            raise r
+        return r
+
+    assert agent.pedir_nota(ler) == nota
+
+
+def test_cli_entrada_real_grava_entrada_e_nota(monkeypatch, db, capsys):
+    c = usar_cliente(monkeypatch, texto=json.dumps(saida()))
+    monkeypatch.setattr("builtins.input", lambda _: "5")
+    codigo = agent.main(["--publico", "mães que trabalham fora", "--profundidade", "iniciante",
+                         "--assunto", "finanças pessoais"])
+    assert codigo == 0
+    assert json.loads(c.chamadas[0]["messages"][0]["content"]) == ENTRADA
+    linha = db.inserted[0][1]
+    assert linha["quality_score"] == 5 and json.loads(linha["notes"])["entrada"] == ENTRADA
+    out = capsys.readouterr().out
+    assert "1. Tema 1 - promessa" in out and "Execução concluída" in out
+
+
+def test_cli_entrada_real_com_erro_nao_pede_nota(monkeypatch, db, capsys):
+    usar_cliente(monkeypatch, texto=json.dumps(saida(4)))
+    monkeypatch.setattr("builtins.input", lambda _: pytest.fail("não deveria pedir nota"))
+    assert agent.main(["--publico", "x", "--profundidade", "avancado"]) == 1
+    assert "ERRO: ValueError" in capsys.readouterr().out
+    assert db.inserted[0][1]["status"] == "error"
+
+
+@pytest.mark.parametrize("argv", [
+    ["--publico", "x"],
+    ["--publico", "  ", "--profundidade", "iniciante"],
+    ["--publico", "x", "--profundidade", "expert"],
+    ["--profundidade", "iniciante"],
+    ["--publico", "x", "--profundidade", "iniciante", "--casos"],
+    ["--publico", "x", "--profundidade", "iniciante", "--caso", "2"],
+])
+def test_cli_entrada_invalida_falha_sem_chamar_modelo(argv, monkeypatch, db):
+    c = usar_cliente(monkeypatch, texto=json.dumps(saida()))
+    with pytest.raises(SystemExit) as e:
+        agent.main(argv)
+    assert e.value.code == 2 and c.chamadas == [] and db.inserted == []
+
+
+def test_falha_ao_pedir_nota_nao_invalida_saida(monkeypatch, db, capsys):
+    usar_cliente(monkeypatch, texto=json.dumps(saida()))
+    monkeypatch.setattr(agent, "pedir_nota", lambda: 1 / 0)
+    assert agent.main(["--publico", "x", "--profundidade", "avancado"]) == 0
+    linha = db.inserted[0][1]
+    assert linha["status"] == "ok" and linha["quality_score"] is None
