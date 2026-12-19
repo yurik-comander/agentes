@@ -21,10 +21,10 @@ Agentes Python (Anthropic SDK ou Claude Agent SDK), um por vez, com telemetria n
 - Uma tarefa por agente. Entrada e saída da spec; validar a saída contra o schema.
 - Prompt só em `prompt.md`. Mudança de prompt sobe a versão e entra no CHANGELOG.
 - Toda execução passa por `core/telemetry.py::track_run`. Modelos e preços só em `core/config.py`.
-- Commits: `agent(<nome>): vX.Y` · tag `<nome>-vX.Y` · commit de etapa: `feat(E#): ...`
+- Commits: `spec(<nome>): vX.Y` (E1, só `agents/<nome>/spec.md`, ramo `spec/<nome>`) · `agent(<nome>): vX.Y` · tag `<nome>-vX.Y` · commit de etapa: `feat(E#): ...`
 - Antes de pedir commit: rodar os testes do agente e chamar o subagente `revisor-de-agente`.
 - Ao fechar: atualizar `registry/agents.md` e o CHANGELOG.
-- Achados e decisões: `docs/achados.md`.
+- Achados e decisões de implementação: `docs/achados.md`. Decisões de agente (criar, promover, ajustar, aposentar): `docs/decisoes.md`.
 
 ## Ambientes
 - Local: `.env` (nunca no Git, nunca lido pelo Claude)

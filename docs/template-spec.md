@@ -1,4 +1,6 @@
-# Spec — <nome-do-agente> (v0.1)
+# Spec — <nome-do-agente> (v1.0)
+
+> Entregável da etapa E1. Vai direto para `agents/<nome>/spec.md`, por PR (ramo `spec/<nome>`, commit `spec(<nome>): v1.0`); o merge de Raphael é a aprovação e libera a E2. Pronto quando todos os campos estão preenchidos e o PR tem merge.
 
 
 - **Objetivo (1 frase):**
