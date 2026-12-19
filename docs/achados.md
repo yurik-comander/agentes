@@ -20,6 +20,7 @@
 | D8 | 12/12/2026 | Comandos no PC sempre com o venv ativo | O `pip` do Python global (Microsoft Store) quebrou ao instalar `anthropic` por caminho longo no Windows | Habilitar caminhos longos no Windows |
 | D9 | 12/12/2026 | Movida para `docs/decisoes.md` (#2): modelo do temas-ebook é decisão de agente | Cada decisão fica num lugar só (processo v1.3) | — |
 | D10 | 13/12/2026 | temas-ebook v1.0.1 pede a nota antes de gravar a linha (nota e entrada no mesmo insert) | Evita dar UPDATE à chave anon: o RLS segue só insert + select | Policy de UPDATE para anon ou script `core/nota.py <id> <nota>` |
+| D11 | 19/12/2026 | Arquivo de teste de cada agente com nome único: `tests/test_<nome_com_underscore>.py` (sumario-ebook: `test_sumario_ebook.py`) | Dois `test_agent.py` sem `__init__.py` colidem na coleta do pytest (mesmo basename) | `--import-mode=importlib` no `pytest.ini` (muda config de todos) |
 
 ## Limitações conhecidas (com teste que documenta)
 - A chave publishable/anon também lê `agent_runs`: quem tiver a chave lê a telemetria. Aceito porque roda local e não há dado sensível na tabela.
