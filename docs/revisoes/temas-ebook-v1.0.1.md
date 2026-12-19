@@ -2,7 +2,7 @@
 
 > Entregável da etapa E4 (modelo `docs/template-revisao.md`). A decisão é de Raphael.
 
-**Resumo:** o agente cumpre todos os critérios da spec com folga (0% erro, custo ~57x abaixo do alvo, p95 6,5 s, nota média 5,0). A evidência de qualidade é fraca: 6 entradas distintas, 9 das 11 execuções numa só sessão de 18 min e as saídas não ficam gravadas. **Recomendação: promover**, com 2 ajustes leves no Estacionamento.
+**Resumo:** o agente cumpre todos os critérios da spec com folga (0% erro, custo ~57x abaixo do alvo, p95 6,5 s, nota média 5,0). A evidência de qualidade é fraca: 6 entradas distintas, 9 das 11 execuções numa só sessão de 18 min e as saídas não ficam gravadas. **Recomendação: promover**, com 2 ajustes leves no Estacionamento. **Decisão de Raphael (19/12/2026): promover.**
 
 ## Métricas (relatório `reports/temas-ebook-2026-12-19.md` + consulta à `agent_runs` em 19/12)
 - Execuções: 11 (meta ~20)            - Taxa de erro: 0%
