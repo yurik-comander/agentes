@@ -1,0 +1,37 @@
+# Casos de teste da spec v1.0. "esperado" é para a nota humana (1-5): "eu escreveria este e-book seguindo este roteiro?".
+# O automático confere JSON válido, 5 a 10 capítulos, numeração 1..N, 3-5 tópicos, campos não vazios e títulos sem repetição.
+- id: 1
+  entrada:
+    titulo: Orçamento em 15 Minutos
+    subtitulo: Organize o dinheiro da casa sem planilha complicada
+    publico_alvo: mães que trabalham fora
+    profundidade: iniciante
+  esperado: capítulos práticos, do diagnóstico à rotina, linguagem leiga
+- id: 2
+  entrada:
+    titulo: Testes que Pegam Bugs de Verdade
+    subtitulo: Pytest além do assert para quem já programa
+    publico_alvo: desenvolvedores Python júnior
+    profundidade: intermediario
+  esperado: capítulos técnicos, sem ensinar o básico de Python
+- id: 3
+  entrada:
+    titulo: Margem no Prato
+    subtitulo: Engenharia de cardápio para lucrar mais sem subir preço
+    publico_alvo: pequenos donos de restaurante
+    profundidade: avancado
+  esperado: capítulos de gestão com decisões e indicadores
+- id: 4
+  entrada:
+    titulo: Celular sem Medo
+    subtitulo: WhatsApp, fotos e chamadas de vídeo passo a passo
+    publico_alvo: aposentados que querem aprender a usar o celular
+    profundidade: iniciante
+  esperado: poucos capítulos (perto de 5), bem básicos, sem jargão
+- id: 5
+  entrada:
+    titulo: Agenda Cheia no Instagram
+    subtitulo: Como a nutricionista recém-formada atrai os primeiros pacientes
+    publico_alvo: nutricionistas recém-formadas
+    profundidade: intermediario
+  esperado: capítulos de captação de clientes, sem promessa de resultado garantido
